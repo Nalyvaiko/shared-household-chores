@@ -1,11 +1,27 @@
-import { compare } from "bcryptjs";
+import { randomBytes } from "node:crypto";
+
+import { compare, hash } from "bcryptjs";
 
 import { db } from "@/lib/db";
 import {
+  BCRYPT_COST,
   normalizeEmail,
   PASSWORD_MAX_BYTES,
   utf8ByteLength,
 } from "@/lib/auth/validation";
+
+/**
+ * A real bcrypt hash, at the same cost as stored passwords, of a random
+ * password nobody knows. An unknown email is compared against it, so a failed
+ * sign-in takes the same bcrypt time whether or not the account exists, and
+ * response time doesn't reveal which emails are registered. Made once, on
+ * first use, so importing this module stays cheap.
+ */
+let dummyHash: Promise<string> | undefined;
+function getDummyHash(): Promise<string> {
+  dummyHash ??= hash(randomBytes(16).toString("hex"), BCRYPT_COST);
+  return dummyHash;
+}
 
 export type AuthorizedUser = {
   id: string;
@@ -32,7 +48,10 @@ export async function authorizeCredentials(
     where: { email: normalizeEmail(email) },
     select: { id: true, email: true, name: true, passwordHash: true },
   });
-  if (!user) return null;
+  if (!user) {
+    await compare(password, await getDummyHash());
+    return null;
+  }
 
   const valid = await compare(password, user.passwordHash);
   if (!valid) return null;
