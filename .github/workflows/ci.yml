@@ -1,5 +1,14 @@
 name: CI
 
+# A newer push to the same branch (or pull request) replaces a run still in
+# progress: only the latest commit's result matters, and the full suite
+# (Postgres, Playwright, a Docker build) is not cheap. Keyed by event too, so
+# a branch's push run and its pull request run don't cancel each other.
+# Never on main: every main run feeds deploy-dev.yml, so each must finish.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 on:
   push:
     branches: ["**"]
