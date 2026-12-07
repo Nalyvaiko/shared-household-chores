@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
   // we keep that file hand-curated. See _docs/testing.md / AGENTS.md for the
   // reminder that Next 16 diverges from older docs.
   agentRules: false,
+  // No `X-Powered-By: Next.js` header: it only tells scanners which
+  // framework (and so which known issues) to try.
+  poweredByHeader: false,
   // The Docker image (see Dockerfile) sets NEXT_OUTPUT_STANDALONE=1 to build the
   // self-contained `.next/standalone` server. Every other build (`npm run
   // build`, Vercel, the Playwright web server) keeps the default output, so

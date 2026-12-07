@@ -8,6 +8,10 @@ describe("next.config headers", () => {
     expect(rules).toEqual([{ source: "/(.*)", headers: SECURITY_HEADERS }]);
   });
 
+  it("does not advertise the framework in an X-Powered-By header", () => {
+    expect(nextConfig.poweredByHeader).toBe(false);
+  });
+
   it("denies framing, sniffing and full-URL referrers", () => {
     const byKey = Object.fromEntries(SECURITY_HEADERS.map((h) => [h.key, h.value]));
     expect(byKey["X-Frame-Options"]).toBe("DENY");
