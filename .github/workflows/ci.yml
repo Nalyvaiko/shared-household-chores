@@ -41,6 +41,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Fails on a known high or critical advisory in what the app ships
+      # (dev tooling is left out). A package that can only be fixed by a
+      # forbidden upgrade (Prisma 7) gets an `overrides` entry in
+      # package.json instead - see the existing one for @prisma/config.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Apply migrations
         run: npx prisma migrate deploy
 
