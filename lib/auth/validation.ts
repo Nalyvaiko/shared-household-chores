@@ -42,3 +42,11 @@ export type SignupInput = z.infer<typeof signupSchema>;
 
 /** The one message for every failed sign-in, so it never says which field was wrong. */
 export const INVALID_CREDENTIALS_ERROR = "Invalid email or password.";
+
+/**
+ * While an email is locked out after too many failed attempts
+ * (lib/auth/throttle.ts). Shown for any email, registered or not, so it says
+ * nothing about the account.
+ */
+export const TOO_MANY_ATTEMPTS_ERROR =
+  "Too many failed sign-in attempts. Wait 15 minutes, then try again.";
