@@ -70,14 +70,15 @@ services:
       AUTH_TRUST_HOST: "true"
       # Telemetry stays off unless this is set (see the header comment).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
-    # Healthy once the sign-in page answers 200 (migrations and seed are done
-    # by then). Uses the image's own Node; no curl in the image.
+    # Healthy once /api/health answers 200: the server is up (migrations and
+    # seed are done by then) *and* it can reach the database. /signin would
+    # stay 200 with the database down. Uses the image's own Node; no curl.
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/signin').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"
       interval: 5s
       timeout: 5s
       start_period: 60s

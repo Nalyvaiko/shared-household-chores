@@ -133,6 +133,12 @@ describe("CI docker job", () => {
     index("docker compose exec -T db psql");
   });
 
+  it("checks /api/health in the built image after startup", () => {
+    const up = index("docker compose up -d --build --wait");
+    const health = index("http://localhost:3000/api/health");
+    expect(up).toBeLessThan(health);
+  });
+
   it("prints the logs on failure and always removes the stack", () => {
     const logs = index("docker compose logs");
     const down = index("run: docker compose down -v");
