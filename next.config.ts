@@ -1,6 +1,26 @@
 import type { NextConfig } from "next";
 
+/**
+ * Baseline security headers on every response (pages, Server Action
+ * responses, static assets). Same values on Vercel and in the Docker image.
+ */
+export const SECURITY_HEADERS = [
+  // Browsers must use the declared Content-Type, never guess one.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // No other site may frame the app (clickjacking: a hidden frame over a
+  // "Remove member" or "Complete" button). The app never frames itself.
+  { key: "X-Frame-Options", value: "DENY" },
+  // Other sites get the origin at most, never a full URL (which can carry an
+  // invite token: /invite/<token>).
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // The app uses none of these.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+  },
   // `next dev` otherwise appends a generated block to AGENTS.md on every run;
   // we keep that file hand-curated. See _docs/testing.md / AGENTS.md for the
   // reminder that Next 16 diverges from older docs.
