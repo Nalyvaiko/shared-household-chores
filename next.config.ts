@@ -1,5 +1,12 @@
 import type { NextConfig } from "next";
 
+export const CONTENT_SECURITY_POLICY = [
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
 /**
  * Baseline security headers on every response (pages, Server Action
  * responses, static assets). Same values on Vercel and in the Docker image.
@@ -15,6 +22,11 @@ export const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // The app uses none of these.
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // Only directives that don't govern scripts or styles, so Next.js's inline
+  // scripts are unaffected (a script policy would need nonces): no framing
+  // (the modern X-Frame-Options), no plugins, no <base> hijack of relative
+  // URLs, and forms - Server Actions - only ever post to this origin.
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
 ];
 
 const nextConfig: NextConfig = {
