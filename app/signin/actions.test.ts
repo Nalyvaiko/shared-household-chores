@@ -1,7 +1,7 @@
 import { CredentialsSignin } from "@auth/core/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { INVALID_CREDENTIALS_ERROR } from "@/lib/auth/validation";
+import { INVALID_CREDENTIALS_ERROR, TOO_MANY_ATTEMPTS_ERROR } from "@/lib/auth/validation";
 
 const signIn = vi.fn();
 vi.mock("@/auth", () => ({ signIn }));
@@ -61,6 +61,16 @@ describe("signin", () => {
     await expect(submit({ email: "alice@example.com", password: PASSWORD })).rejects.toBe(
       redirect,
     );
+  });
+
+  it("says to wait when the email is locked out after too many failures", async () => {
+    const locked = new CredentialsSignin();
+    locked.code = "rate_limited";
+    signIn.mockRejectedValue(locked);
+
+    const state = await submit({ email: "alice@example.com", password: PASSWORD });
+
+    expect(state).toEqual({ email: "alice@example.com", error: TOO_MANY_ATTEMPTS_ERROR });
   });
 
   it("shows the generic message for CredentialsSignin, keeps the email, drops the password", async () => {

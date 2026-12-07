@@ -4,14 +4,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BCRYPT_COST } from "@/lib/auth/validation";
 
 const findUnique = vi.fn();
-vi.mock("@/lib/db", () => ({ db: { user: { findUnique } } }));
+const signInThrottle = {
+  findUnique: vi.fn(),
+  upsert: vi.fn(),
+  update: vi.fn(),
+  deleteMany: vi.fn(),
+};
+vi.mock("@/lib/db", () => ({ db: { user: { findUnique }, signInThrottle } }));
 // The real bcrypt, with `compare` wrapped so the tests can see each call.
 vi.mock("bcryptjs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("bcryptjs")>();
   return { ...actual, compare: vi.fn(actual.compare) };
 });
+// The real "next-auth" entry imports "next/server", which does not resolve
+// outside Next.js. Its error classes are re-exported from "@auth/core/errors".
+vi.mock("next-auth", () => import("@auth/core/errors"));
 
-const { authorizeCredentials } = await import("./authorize");
+const { authorizeCredentials, SignInRateLimited } = await import("./authorize");
 
 // Low cost keeps the suite fast; `compare` reads the cost from the hash.
 const storedUser = {
@@ -24,6 +33,51 @@ const storedUser = {
 beforeEach(() => {
   findUnique.mockReset();
   vi.mocked(compare).mockClear();
+  for (const fn of Object.values(signInThrottle)) fn.mockReset();
+  // No throttle row: not locked; a first failure starts a fresh window.
+  signInThrottle.findUnique.mockResolvedValue(null);
+  signInThrottle.upsert.mockImplementation(async ({ create }) => ({
+    ...create,
+    lockedUntil: null,
+  }));
+});
+
+describe("sign-in throttling", () => {
+  it("refuses a locked-out email before checking the password, even a correct one", async () => {
+    signInThrottle.findUnique.mockResolvedValue({
+      key: "email:alice@example.com",
+      failures: 10,
+      windowStartedAt: new Date(),
+      lockedUntil: new Date(Date.now() + 60_000),
+    });
+    findUnique.mockResolvedValue(storedUser);
+
+    const attempt = authorizeCredentials({ email: "Alice@example.com", password: "correct horse" });
+    await expect(attempt).rejects.toBeInstanceOf(SignInRateLimited);
+    await expect(attempt).rejects.toMatchObject({ code: "rate_limited" });
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(compare).not.toHaveBeenCalled();
+  });
+
+  it("counts a wrong password and an unknown email as failures, by normalised email", async () => {
+    findUnique.mockResolvedValue(storedUser);
+    await authorizeCredentials({ email: " ALICE@example.com", password: "wrong horse" });
+    findUnique.mockResolvedValue(null);
+    await authorizeCredentials({ email: "nobody@example.com", password: "x" });
+
+    const keys = signInThrottle.upsert.mock.calls.map(([args]) => args.where.key);
+    expect(keys).toEqual(["email:alice@example.com", "email:nobody@example.com"]);
+    expect(signInThrottle.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("clears the count after a successful sign-in", async () => {
+    findUnique.mockResolvedValue(storedUser);
+    await authorizeCredentials({ email: "alice@example.com", password: "correct horse" });
+    expect(signInThrottle.deleteMany).toHaveBeenCalledWith({
+      where: { key: "email:alice@example.com" },
+    });
+    expect(signInThrottle.upsert).not.toHaveBeenCalled();
+  });
 });
 
 describe("authorizeCredentials", () => {

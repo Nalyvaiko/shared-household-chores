@@ -154,6 +154,18 @@ model InviteToken {
   @@index([expiresAt])
 }
 
+// Failed sign-in attempts per email, for throttling password guessing
+// (lib/auth/throttle.ts). In the database rather than in memory, because on
+// Vercel each request may run on a different instance. Keyed by the
+// normalised email whether or not an account exists, so a lockout says
+// nothing about which emails are registered. Not linked to User.
+model SignInThrottle {
+  key             String    @id
+  failures        Int       @default(0)
+  windowStartedAt DateTime
+  lockedUntil     DateTime?
+}
+
 enum Role {
   admin
   member
