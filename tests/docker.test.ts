@@ -89,10 +89,13 @@ describe("docker-compose.yml", () => {
     expect(app).toContain('AUTH_TRUST_HOST: "true"');
   });
 
-  it("has a healthcheck on /signin", () => {
+  it("has a healthcheck on /api/health, which also checks the database", () => {
     const app = service("app");
     expect(app).toContain("healthcheck:");
-    expect(app).toContain("http://127.0.0.1:3000/signin");
+    expect(app).toContain("http://127.0.0.1:3000/api/health");
+    // /signin renders without the database, so it would report a dead
+    // database as healthy.
+    expect(app).not.toContain("127.0.0.1:3000/signin");
   });
 
   it("leaves the app's telemetry off unless OTEL_EXPORTER_OTLP_ENDPOINT is set", () => {
