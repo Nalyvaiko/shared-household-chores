@@ -297,7 +297,7 @@ without a task issue.
 
 ### Quick start
 
-With Node.js 24+, npm 11+ and Docker Desktop running:
+With Node.js 24, npm 11+ and Docker Desktop running:
 
 ```bash
 npm install
@@ -331,7 +331,8 @@ production build and the database entirely in Docker instead, see
 
 ### Requirements
 
-- Node.js 24+
+- Node.js 24 (`.nvmrc`; `nvm use` / `fnm use` picks it up), the same major as
+  CI, the Docker image and Vercel (`engines` in `package.json`)
 - npm 11+
 - Docker (for the local Postgres)
 
