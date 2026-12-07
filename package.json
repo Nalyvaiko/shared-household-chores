@@ -10,7 +10,7 @@
     "start": "next start",
     "docker:up": "docker compose up -d --build --wait",
     "docker:down": "docker compose down",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run",
