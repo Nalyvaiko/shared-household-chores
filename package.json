@@ -33,6 +33,12 @@
   "imports": {
     "#lib/builtin-categories": "./lib/builtin-categories.ts"
   },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
+  },
   "dependencies": {
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/api-logs": "^0.223.2",
