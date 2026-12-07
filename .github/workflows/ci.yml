@@ -70,6 +70,18 @@ jobs:
         env:
           TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
 
+      # Next.js's build cache (compiled modules, optimized fonts): reused, a
+      # build only redoes what changed. Keyed on the lockfile and the app's
+      # own sources - not `**`, which would hash node_modules too - and
+      # falling back to the newest cache for the same lockfile.
+      - name: Cache the Next.js build
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**', '*.ts', '*.mjs', 'public/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Build
         run: npm run build
 
