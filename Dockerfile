@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Production image: the Next.js standalone server plus what the entrypoint
 # needs to migrate and seed the database on start. Debian slim (glibc), not
 # Alpine, so Prisma uses its standard debian-openssl-3.0.x engines.
@@ -17,13 +18,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl \
 COPY package.json package-lock.json ./
 # `postinstall` runs `prisma generate`, which needs the schema.
 COPY prisma/schema.prisma ./prisma/schema.prisma
-RUN npm ci --no-audit --no-fund
+# npm's download cache lives in a BuildKit cache mount: kept between builds
+# (a lockfile change re-downloads only what changed) and never in a layer.
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 # --- builder: next build with standalone output ------------------------------
 FROM deps AS builder
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT_STANDALONE=1
 COPY . .
-RUN npm run build
+# The same for Next.js's build cache, so a rebuild after a source change only
+# recompiles what changed. Nothing in it is needed at runtime.
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # --- prisma-cli: the Prisma CLI alone, at the lockfile's version -------------
 FROM ${NODE_IMAGE} AS prisma-cli
