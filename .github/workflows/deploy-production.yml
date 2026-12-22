@@ -32,6 +32,9 @@ env:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    # Only reads the state of the commit being promoted, so a few minutes
+    # at most; fail fast rather than after GitHub's 6-hour default.
+    timeout-minutes: 10
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
 
@@ -76,6 +79,10 @@ jobs:
   deploy-production:
     needs: check
     runs-on: ubuntu-24.04
+    # Vercel build + deploy + the remote Playwright smoke tests. A hung step (a stuck migration,
+    # `vercel deploy` or a browser) fails here instead of holding the
+    # deploy queue for GitHub's 6-hour default.
+    timeout-minutes: 30
     environment:
       name: production
       url: https://shared-household-chores.vercel.app
