@@ -8,6 +8,10 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    # A normal run takes about 2 minutes; 20 leaves room for a cold npm and
+    # Playwright cache, while a hung step (a stuck browser, a test waiting on
+    # a lock) fails in minutes instead of GitHub's 6-hour default.
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -110,6 +114,9 @@ jobs:
 
   docker:
     runs-on: ubuntu-24.04
+    # Building the image and waiting for healthy containers; `--wait` would
+    # otherwise hang for hours on a container that never becomes healthy.
+    timeout-minutes: 15
     # The containerized system: build the image and start db + app with the
     # one command from the README, then check the app answers and that the
     # entrypoint loaded the demo data.
