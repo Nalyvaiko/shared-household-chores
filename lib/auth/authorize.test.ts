@@ -1,8 +1,15 @@
-import { hashSync } from "bcryptjs";
+import { compare, hashSync } from "bcryptjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BCRYPT_COST } from "@/lib/auth/validation";
 
 const findUnique = vi.fn();
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique } } }));
+// The real bcrypt, with `compare` wrapped so the tests can see each call.
+vi.mock("bcryptjs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("bcryptjs")>();
+  return { ...actual, compare: vi.fn(actual.compare) };
+});
 
 const { authorizeCredentials } = await import("./authorize");
 
@@ -16,6 +23,7 @@ const storedUser = {
 
 beforeEach(() => {
   findUnique.mockReset();
+  vi.mocked(compare).mockClear();
 });
 
 describe("authorizeCredentials", () => {
@@ -58,6 +66,29 @@ describe("authorizeCredentials", () => {
     await expect(
       authorizeCredentials({ email: "nobody@example.com", password: "correct horse" }),
     ).resolves.toBeNull();
+  });
+
+  it("still runs one full-cost bcrypt comparison for an unknown email", async () => {
+    // Otherwise a failed sign-in for an unregistered email returns at once,
+    // while one for a real account waits for bcrypt - and the difference
+    // tells anyone which emails have accounts.
+    findUnique.mockResolvedValue(null);
+
+    await expect(
+      authorizeCredentials({ email: "nobody@example.com", password: "correct horse" }),
+    ).resolves.toBeNull();
+
+    expect(compare).toHaveBeenCalledTimes(1);
+    const [password, againstHash] = vi.mocked(compare).mock.calls[0];
+    expect(password).toBe("correct horse");
+    // The same cost as stored passwords, so it takes as long as a real check.
+    expect(againstHash).toMatch(new RegExp(`^\\$2[aby]\\$${BCRYPT_COST}\\$`));
+  });
+
+  it("runs exactly one bcrypt comparison for a known email too", async () => {
+    findUnique.mockResolvedValue(storedUser);
+    await authorizeCredentials({ email: "alice@example.com", password: "wrong horse" });
+    expect(compare).toHaveBeenCalledTimes(1);
   });
 
   it("returns null for missing or non-string credentials without querying", async () => {
