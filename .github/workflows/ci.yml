@@ -5,6 +5,13 @@ on:
     branches: ["**"]
   pull_request:
 
+# Least privilege, like the deploy workflows: CI only reads the code.
+# Without this the job token gets the repository's default permissions,
+# which can include write access to contents, issues and pull requests.
+# (actions/cache and upload-artifact use the runner's own token.)
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
