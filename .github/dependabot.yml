@@ -1,0 +1,43 @@
+# Weekly dependency update PRs. Each ecosystem's updates are grouped into one
+# PR, so it is a few PRs a week rather than one per package; security updates
+# still arrive as soon as an advisory is published. Every PR runs the full CI
+# (lint, typecheck, unit, integration, build, e2e, Docker) before merging.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # Pinned to Prisma 6 (AGENTS.md, _docs/plan.md): never propose Prisma 7.
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+
+  # actions/checkout, setup-node, cache, upload-artifact in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The Dockerfile's node base image.
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      docker:
+        patterns: ["*"]
+
+  # docker-compose.yml's images: postgres, grafana/otel-lgtm, the alert
+  # receiver and the on-call agent's node image.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      docker-compose:
+        patterns: ["*"]
