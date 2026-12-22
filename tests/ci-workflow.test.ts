@@ -82,6 +82,14 @@ describe("CI workflow", () => {
     expect(workflow).toContain("TEST_DATABASE_URL: ${{ env.DATABASE_URL }}");
   });
 
+  it("restores the Next.js build cache before building", () => {
+    const cache = stepIndex("path: .next/cache");
+    const build = stepIndex("npm run build");
+    expect(cache).toBeLessThan(build);
+    // Keyed on the lockfile, so a dependency change never reuses a stale cache.
+    expect(workflow).toContain("hashFiles('package-lock.json')");
+  });
+
   it("runs the Chromium end-to-end tests after the build", () => {
     const build = stepIndex("npm run build");
     const install = stepIndex("npx playwright install --with-deps chromium");
